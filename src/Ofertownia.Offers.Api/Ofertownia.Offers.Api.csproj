@@ -1,0 +1,9 @@
+<Project Sdk="Microsoft.NET.Sdk.Web">
+
+  <ItemGroup>
+    <ProjectReference Include="..\Ofertownia.Offers\Ofertownia.Offers.csproj" />
+    <ProjectReference Include="..\Ofertownia.Offers.Database\Ofertownia.Offers.Database.csproj" />
+    <ProjectReference Include="..\Ofertownia.Offers.Contracts\Ofertownia.Offers.Contracts.csproj" />
+  </ItemGroup>
+
+</Project>
