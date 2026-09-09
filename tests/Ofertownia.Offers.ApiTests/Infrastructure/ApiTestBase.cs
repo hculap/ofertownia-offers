@@ -3,13 +3,19 @@ using Microsoft.Extensions.DependencyInjection;
 using Microsoft.Extensions.Time.Testing;
 using Npgsql;
 using Ofertownia.Offers.ApiTests.Clients;
+using Ofertownia.Offers.ApiTests.Steps;
 
 namespace Ofertownia.Offers.ApiTests.Infrastructure;
 
+/// <summary>
+/// Starts a fresh API host for every test against the shared Postgres container
+/// and empties all tables before the test runs.
+/// </summary>
 public abstract class ApiTestBase
 {
     protected ApiFactory Factory { get; private set; } = null!;
     protected OffersApiClient Api { get; private set; } = null!;
+    protected EmployerSteps Employers { get; private set; } = null!;
     protected FakeTimeProvider Time => Factory.Time;
     protected NpgsqlDataSource Database => Factory.Services.GetRequiredService<NpgsqlDataSource>();
 
@@ -18,6 +24,7 @@ public abstract class ApiTestBase
     {
         Factory = new ApiFactory();
         Api = new OffersApiClient(Factory.CreateClient());
+        Employers = new EmployerSteps(Database);
         await TruncateAllTablesAsync();
     }
 

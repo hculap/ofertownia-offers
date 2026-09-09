@@ -1,6 +1,59 @@
+using System.Globalization;
+using System.Net.Http.Json;
+
 namespace Ofertownia.Offers.ApiTests.Clients;
 
-public sealed class OffersApiClient(HttpClient http)
+/// <summary>
+/// Typed wrapper over the service HTTP API. Sends the employer demo headers
+/// (by default employer 1, user 11) with every request.
+/// </summary>
+public sealed class OffersApiClient
 {
-    public Task<HttpResponseMessage> GetHealthAsync() => http.GetAsync("/health");
+    public const int DefaultEmployerId = 1;
+    public const int DefaultUserId = 11;
+
+    private readonly HttpClient _http;
+    private readonly (string EmployerId, string UserId)? _demoUser;
+
+    public OffersApiClient(HttpClient http)
+        : this(http, (Format(DefaultEmployerId), Format(DefaultUserId)))
+    {
+    }
+
+    private OffersApiClient(HttpClient http, (string EmployerId, string UserId)? demoUser)
+    {
+        _http = http;
+        _demoUser = demoUser;
+    }
+
+    public OffersApiClient AsEmployer(int employerId, int userId) => new(_http, (Format(employerId), Format(userId)));
+
+    public OffersApiClient WithDemoHeaders(string employerId, string userId) => new(_http, (employerId, userId));
+
+    public OffersApiClient WithoutDemoUser() => new(_http, null);
+
+    public Task<HttpResponseMessage> GetAsync(string uri) => SendAsync(HttpMethod.Get, uri);
+
+    public Task<HttpResponseMessage> GetHealthAsync() => SendAsync(HttpMethod.Get, "/health");
+
+    public Task<HttpResponseMessage> GetEmployerProfileAsync() => SendAsync(HttpMethod.Get, "/employer/profile");
+
+    private Task<HttpResponseMessage> SendAsync(HttpMethod method, string uri, object? body = null)
+    {
+        var request = new HttpRequestMessage(method, uri);
+        if (body is not null)
+        {
+            request.Content = JsonContent.Create(body);
+        }
+
+        if (_demoUser is { } user)
+        {
+            request.Headers.Add("X-Demo-Employer-Id", user.EmployerId);
+            request.Headers.Add("X-Demo-User-Id", user.UserId);
+        }
+
+        return _http.SendAsync(request);
+    }
+
+    private static string Format(int id) => id.ToString(CultureInfo.InvariantCulture);
 }
