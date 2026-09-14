@@ -4,6 +4,7 @@ using Dapper;
 using Npgsql;
 using Ofertownia.Offers.Api.Endpoints;
 using Ofertownia.Offers.Api.Handlers;
+using Ofertownia.Offers;
 using Ofertownia.Offers.Api.Http;
 using Ofertownia.Offers.Database;
 using Ofertownia.Offers.Employers;
@@ -25,9 +26,11 @@ builder.Services.AddSingleton(sp =>
 builder.Services.AddDatabaseMigrations();
 
 builder.Services.AddSingleton<EmployersRepository>();
+builder.Services.AddSingleton<OffersRepository>();
 
 builder.Services.AddScoped<HealthHandler>();
 builder.Services.AddScoped<EmployerProfileHandler>();
+builder.Services.AddScoped<OffersHandler>();
 
 var app = builder.Build();
 
@@ -37,6 +40,7 @@ app.UseStatusCodePages();
 app.Services.MigrateDatabase();
 
 app.MapHealthEndpoints();
+app.MapOffersEndpoints();
 app.MapEmployerProfileEndpoints();
 
 app.Run();
