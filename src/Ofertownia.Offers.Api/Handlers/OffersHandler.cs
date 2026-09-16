@@ -5,9 +5,15 @@ namespace Ofertownia.Offers.Api.Handlers;
 
 public sealed class OffersHandler(OffersRepository offers)
 {
-    public async Task<IResult> ListAsync(CancellationToken cancellationToken)
+    public async Task<IResult> ListAsync(string? q, string? city, string? category, CancellationToken cancellationToken)
     {
-        var rows = await offers.ListPublishedAsync(cancellationToken);
+        var search = new OfferSearch(EmptyToNull(q), EmptyToNull(city), EmptyToNull(category));
+        if (search.Category is not null && !OfferCategories.IsKnown(search.Category))
+        {
+            return ApiProblems.Validation(ValidationErrors.For("category", OfferCategories.UnknownMessage));
+        }
+
+        var rows = await offers.ListPublishedAsync(search, cancellationToken);
         return TypedResults.Ok(new OfferListResponse { Items = rows.Select(ToListItem).ToList() });
     }
 
@@ -35,6 +41,8 @@ public sealed class OffersHandler(OffersRepository offers)
             Status = row.Status,
         });
     }
+
+    private static string? EmptyToNull(string? value) => string.IsNullOrWhiteSpace(value) ? null : value.Trim();
 
     private static OfferListItem ToListItem(PublicOfferRow row) => new()
     {

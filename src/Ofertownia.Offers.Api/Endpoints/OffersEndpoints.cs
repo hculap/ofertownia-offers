@@ -8,7 +8,9 @@ public static class OffersEndpoints
     {
         var offers = app.MapGroup("/offers");
 
-        offers.MapGet("/", (OffersHandler handler, CancellationToken ct) => handler.ListAsync(ct));
+        offers.MapGet("/",
+            (string? q, string? city, string? category, OffersHandler handler, CancellationToken ct) =>
+                handler.ListAsync(q, city, category, ct));
         offers.MapGet("/{id:int}", (int id, OffersHandler handler, CancellationToken ct) => handler.GetAsync(id, ct));
 
         return app;

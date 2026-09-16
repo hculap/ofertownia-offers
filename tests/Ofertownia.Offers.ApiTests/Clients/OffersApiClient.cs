@@ -1,5 +1,6 @@
 using System.Globalization;
 using System.Net.Http.Json;
+using Microsoft.AspNetCore.WebUtilities;
 
 namespace Ofertownia.Offers.ApiTests.Clients;
 
@@ -36,7 +37,8 @@ public sealed class OffersApiClient
 
     public Task<HttpResponseMessage> GetHealthAsync() => SendAsync(HttpMethod.Get, "/health");
 
-    public Task<HttpResponseMessage> ListOffersAsync() => SendAsync(HttpMethod.Get, "/offers");
+    public Task<HttpResponseMessage> ListOffersAsync(string? q = null, string? city = null, string? category = null) =>
+        SendAsync(HttpMethod.Get, QueryHelpers.AddQueryString("/offers", Query(("q", q), ("city", city), ("category", category))));
 
     public Task<HttpResponseMessage> GetOfferAsync(int id) => SendAsync(HttpMethod.Get, $"/offers/{id}");
 
@@ -58,6 +60,9 @@ public sealed class OffersApiClient
 
         return _http.SendAsync(request);
     }
+
+    private static Dictionary<string, string?> Query(params (string Name, string? Value)[] parameters) =>
+        parameters.Where(p => p.Value is not null).ToDictionary(p => p.Name, p => p.Value);
 
     private static string Format(int id) => id.ToString(CultureInfo.InvariantCulture);
 }

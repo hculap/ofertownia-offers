@@ -67,6 +67,73 @@ public sealed class PublicOffersTests : ApiTestBase
     }
 
     [Test]
+    public async Task List_filters_by_keyword_in_title_or_description_ignoring_case()
+    {
+        var byTitle = await Offers.GivenOfferAsync(title: "Programista .NET");
+        var byDescription = await Offers.GivenOfferAsync(title: "Tester oprogramowania",
+            description: "Testy aplikacji w .NET i React.");
+        await Offers.GivenOfferAsync(title: "Kierowca kat. C", description: "Trasy krajowe.");
+
+        var list = await (await Api.ListOffersAsync(q: ".net")).ReadJsonAsync<OfferListResponse>();
+
+        Assert.That(list.Items.Select(item => item.Id), Is.EquivalentTo(new[] { byTitle, byDescription }));
+    }
+
+    [Test]
+    public async Task List_treats_wildcards_in_keyword_literally()
+    {
+        await Offers.GivenOfferAsync(title: "Specjalista ds. płac");
+        var withPercent = await Offers.GivenOfferAsync(title: "Premia 10% rocznie");
+
+        var list = await (await Api.ListOffersAsync(q: "10%")).ReadJsonAsync<OfferListResponse>();
+
+        Assert.That(list.Items.Select(item => item.Id), Is.EqualTo(new[] { withPercent }));
+    }
+
+    [Test]
+    public async Task List_filters_by_city_ignoring_case_of_polish_letters()
+    {
+        var lodz = await Offers.GivenOfferAsync(city: "Łódź");
+        await Offers.GivenOfferAsync(city: "Warszawa");
+
+        var list = await (await Api.ListOffersAsync(city: "łÓDŹ")).ReadJsonAsync<OfferListResponse>();
+
+        Assert.That(list.Items.Select(item => item.Id), Is.EqualTo(new[] { lodz }));
+    }
+
+    [Test]
+    public async Task List_filters_by_category_code()
+    {
+        var sales = await Offers.GivenOfferAsync(category: "sprzedaz");
+        await Offers.GivenOfferAsync(category: "it");
+
+        var list = await (await Api.ListOffersAsync(category: "sprzedaz")).ReadJsonAsync<OfferListResponse>();
+
+        Assert.That(list.Items.Select(item => item.Id), Is.EqualTo(new[] { sales }));
+    }
+
+    [Test]
+    public async Task List_ignores_empty_filters()
+    {
+        var id = await Offers.GivenOfferAsync();
+
+        var list = await (await Api.ListOffersAsync(q: "", city: " ", category: "")).ReadJsonAsync<OfferListResponse>();
+
+        Assert.That(list.Items.Select(item => item.Id), Is.EqualTo(new[] { id }));
+    }
+
+    [Test]
+    public async Task List_returns_400_for_unknown_category()
+    {
+        var response = await Api.ListOffersAsync(category: "gastronomia");
+
+        Assert.That(response.StatusCode, Is.EqualTo(HttpStatusCode.BadRequest));
+        var problem = await response.ReadProblemAsync();
+        Assert.That(problem.Title, Is.EqualTo("Nieprawidłowe dane"));
+        Assert.That(problem.Errors, Does.ContainKey("category"));
+    }
+
+    [Test]
     public async Task Get_returns_published_offer_with_description_and_status()
     {
         var id = await Offers.GivenOfferAsync(description: "Praca w zespole produktowym.");

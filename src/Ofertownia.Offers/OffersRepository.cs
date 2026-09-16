@@ -11,18 +11,40 @@ public sealed class OffersRepository(NpgsqlDataSource dataSource)
         o.salary_min, o.salary_max, o.status, o.published_at, o.expires_at
         """;
 
-    public async Task<IReadOnlyList<PublicOfferRow>> ListPublishedAsync(CancellationToken cancellationToken)
+    public async Task<IReadOnlyList<PublicOfferRow>> ListPublishedAsync(OfferSearch search, CancellationToken cancellationToken)
     {
+        var conditions = new List<string> { "o.status = @published" };
+        if (search.Keyword is not null)
+        {
+            conditions.Add("(o.title ilike @keywordPattern or o.description ilike @keywordPattern)");
+        }
+
+        if (search.City is not null)
+        {
+            conditions.Add("lower(o.city) = lower(@city)");
+        }
+
+        if (search.Category is not null)
+        {
+            conditions.Add("o.category = @category");
+        }
+
         await using var connection = await dataSource.OpenConnectionAsync(cancellationToken);
         var rows = await connection.QueryAsync<PublicOfferRow>(new CommandDefinition(
             $"""
             select {PublicOfferColumns}
             from offers o
             join employers e on e.id = o.employer_id
-            where o.status = @published
+            where {string.Join(" and ", conditions)}
             order by o.published_at desc, o.id desc
             """,
-            new { published = OfferStatus.Published },
+            new
+            {
+                published = OfferStatus.Published,
+                keywordPattern = search.Keyword is null ? null : $"%{EscapeLikePattern(search.Keyword)}%",
+                city = search.City,
+                category = search.Category,
+            },
             cancellationToken: cancellationToken));
         return rows.AsList();
     }
@@ -40,4 +62,7 @@ public sealed class OffersRepository(NpgsqlDataSource dataSource)
             new { id, published = OfferStatus.Published, expired = OfferStatus.Expired },
             cancellationToken: cancellationToken));
     }
+
+    private static string EscapeLikePattern(string value) =>
+        value.Replace(@"\", @"\\").Replace("%", @"\%").Replace("_", @"\_");
 }
