@@ -31,6 +31,7 @@ builder.Services.AddSingleton<OffersRepository>();
 builder.Services.AddScoped<HealthHandler>();
 builder.Services.AddScoped<EmployerProfileHandler>();
 builder.Services.AddScoped<OffersHandler>();
+builder.Services.AddScoped<EmployerOffersHandler>();
 
 var app = builder.Build();
 
@@ -42,6 +43,7 @@ app.Services.MigrateDatabase();
 app.MapHealthEndpoints();
 app.MapOffersEndpoints();
 app.MapEmployerProfileEndpoints();
+app.MapEmployerOffersEndpoints();
 
 app.Run();
 

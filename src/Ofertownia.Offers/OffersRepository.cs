@@ -5,6 +5,12 @@ namespace Ofertownia.Offers;
 
 public sealed class OffersRepository(NpgsqlDataSource dataSource)
 {
+    private const string OfferColumns =
+        """
+        id, employer_id, title, description, city, category, salary_min, salary_max, status,
+        created_at, updated_at, published_at, expires_at, archived_at
+        """;
+
     private const string PublicOfferColumns =
         """
         o.id, o.employer_id, e.name as employer_name, o.title, o.description, o.city, o.category,
@@ -60,6 +66,31 @@ public sealed class OffersRepository(NpgsqlDataSource dataSource)
             where o.id = @id and o.status in (@published, @expired)
             """,
             new { id, published = OfferStatus.Published, expired = OfferStatus.Expired },
+            cancellationToken: cancellationToken));
+    }
+
+    public async Task<IReadOnlyList<OfferRow>> ListForEmployerAsync(
+        int employerId, string? status, CancellationToken cancellationToken)
+    {
+        await using var connection = await dataSource.OpenConnectionAsync(cancellationToken);
+        var rows = await connection.QueryAsync<OfferRow>(new CommandDefinition(
+            $"""
+            select {OfferColumns}
+            from offers
+            where employer_id = @employerId and (@status::text is null or status = @status)
+            order by coalesce(published_at, created_at) desc, id desc
+            """,
+            new { employerId, status },
+            cancellationToken: cancellationToken));
+        return rows.AsList();
+    }
+
+    public async Task<OfferRow?> FindForEmployerAsync(int employerId, int id, CancellationToken cancellationToken)
+    {
+        await using var connection = await dataSource.OpenConnectionAsync(cancellationToken);
+        return await connection.QuerySingleOrDefaultAsync<OfferRow>(new CommandDefinition(
+            $"select {OfferColumns} from offers where id = @id and employer_id = @employerId",
+            new { id, employerId },
             cancellationToken: cancellationToken));
     }
 
