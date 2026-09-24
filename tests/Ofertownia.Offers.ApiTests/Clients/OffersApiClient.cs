@@ -1,6 +1,7 @@
 using System.Globalization;
 using System.Net.Http.Json;
 using Microsoft.AspNetCore.WebUtilities;
+using Ofertownia.Offers.Contracts;
 
 namespace Ofertownia.Offers.ApiTests.Clients;
 
@@ -46,6 +47,12 @@ public sealed class OffersApiClient
         SendAsync(HttpMethod.Get, QueryHelpers.AddQueryString("/employer/offers", Query(("status", status))));
 
     public Task<HttpResponseMessage> GetEmployerOfferAsync(int id) => SendAsync(HttpMethod.Get, $"/employer/offers/{id}");
+
+    public Task<HttpResponseMessage> CreateOfferAsync(OfferRequest request) =>
+        SendAsync(HttpMethod.Post, "/employer/offers", request);
+
+    public Task<HttpResponseMessage> UpdateOfferAsync(int id, OfferRequest request) =>
+        SendAsync(HttpMethod.Put, $"/employer/offers/{id}", request);
 
     public Task<HttpResponseMessage> GetEmployerProfileAsync() => SendAsync(HttpMethod.Get, "/employer/profile");
 

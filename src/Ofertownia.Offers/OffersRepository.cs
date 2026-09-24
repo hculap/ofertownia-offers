@@ -94,6 +94,50 @@ public sealed class OffersRepository(NpgsqlDataSource dataSource)
             cancellationToken: cancellationToken));
     }
 
+    public async Task<OfferRow> InsertDraftAsync(
+        int employerId, OfferContent content, DateTimeOffset now, CancellationToken cancellationToken)
+    {
+        await using var connection = await dataSource.OpenConnectionAsync(cancellationToken);
+        return await connection.QuerySingleAsync<OfferRow>(new CommandDefinition(
+            $"""
+            insert into offers (employer_id, title, description, city, category, salary_min, salary_max, status,
+                                created_at, updated_at)
+            values (@employerId, @Title, @Description, @City, @Category, @SalaryMin, @SalaryMax, @draft, @now, @now)
+            returning {OfferColumns}
+            """,
+            new
+            {
+                employerId, content.Title, content.Description, content.City, content.Category,
+                content.SalaryMin, content.SalaryMax, draft = OfferStatus.Draft, now,
+            },
+            cancellationToken: cancellationToken));
+    }
+
+    /// <summary>
+    /// Updates the editable fields when the offer still has <paramref name="expectedStatus"/>.
+    /// Returns <c>null</c> when the status changed in the meantime.
+    /// </summary>
+    public async Task<OfferRow?> UpdateContentAsync(
+        int employerId, int id, string expectedStatus, OfferContent content, DateTimeOffset now,
+        CancellationToken cancellationToken)
+    {
+        await using var connection = await dataSource.OpenConnectionAsync(cancellationToken);
+        return await connection.QuerySingleOrDefaultAsync<OfferRow>(new CommandDefinition(
+            $"""
+            update offers
+            set title = @Title, description = @Description, city = @City, category = @Category,
+                salary_min = @SalaryMin, salary_max = @SalaryMax, updated_at = @now
+            where id = @id and employer_id = @employerId and status = @expectedStatus
+            returning {OfferColumns}
+            """,
+            new
+            {
+                id, employerId, expectedStatus, content.Title, content.Description, content.City,
+                content.Category, content.SalaryMin, content.SalaryMax, now,
+            },
+            cancellationToken: cancellationToken));
+    }
+
     private static string EscapeLikePattern(string value) =>
         value.Replace(@"\", @"\\").Replace("%", @"\%").Replace("_", @"\_");
 }

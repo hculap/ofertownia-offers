@@ -77,4 +77,92 @@ public sealed class EmployerOffersTests : ApiTestBase
         var problem = await response.ReadProblemAsync();
         Assert.That(problem.Detail, Is.EqualTo("Nie znaleziono ogłoszenia."));
     }
+
+    [Test]
+    public async Task Create_returns_201_with_draft_offer()
+    {
+        var response = await Api.CreateOfferAsync(ValidRequest());
+
+        Assert.That(response.StatusCode, Is.EqualTo(HttpStatusCode.Created));
+        var offer = await response.ReadJsonAsync<EmployerOfferDetails>();
+        Assert.That(response.Headers.Location?.ToString(), Is.EqualTo($"/employer/offers/{offer.Id}"));
+        Assert.That(offer, Is.EqualTo(new EmployerOfferDetails
+        {
+            Id = 1001,
+            Title = "Specjalista ds. sprzedaży B2B",
+            City = "Poznań",
+            Category = "sprzedaz",
+            SalaryMin = 7000,
+            SalaryMax = 9500,
+            Status = "draft",
+            CreatedAt = Time.GetUtcNow(),
+            PublishedAt = null,
+            ExpiresAt = null,
+            ArchivedAt = null,
+            Description = "Obsługa klientów biznesowych w regionie.",
+        }));
+    }
+
+    [Test]
+    public async Task Create_returns_400_with_messages_for_invalid_fields()
+    {
+        var response = await Api.CreateOfferAsync(ValidRequest() with { Title = "Kurs", Category = "gastronomia" });
+
+        Assert.That(response.StatusCode, Is.EqualTo(HttpStatusCode.BadRequest));
+        var problem = await response.ReadProblemAsync();
+        Assert.That(problem.Title, Is.EqualTo("Nieprawidłowe dane"));
+        Assert.That(problem.Errors!["title"], Is.EqualTo(new[] { "Tytuł musi mieć od 5 do 120 znaków." }));
+        Assert.That(problem.Errors, Does.ContainKey("category"));
+    }
+
+    [Test]
+    public async Task Update_changes_content_and_keeps_publication_dates()
+    {
+        var publishedAt = Time.GetUtcNow().AddDays(-5);
+        var id = await Offers.GivenOfferAsync(publishedAt: publishedAt);
+        Time.Advance(TimeSpan.FromHours(1));
+
+        var response = await Api.UpdateOfferAsync(id, ValidRequest() with { Title = "Starszy specjalista ds. sprzedaży" });
+
+        Assert.That(response.StatusCode, Is.EqualTo(HttpStatusCode.OK));
+        var offer = await response.ReadJsonAsync<EmployerOfferDetails>();
+        Assert.That(offer.Title, Is.EqualTo("Starszy specjalista ds. sprzedaży"));
+        Assert.That(offer.Status, Is.EqualTo("published"));
+        Assert.That(offer.PublishedAt, Is.EqualTo(publishedAt));
+        Assert.That(offer.ExpiresAt, Is.EqualTo(publishedAt.AddDays(30)));
+    }
+
+    [TestCase(OfferStatus.Expired)]
+    [TestCase(OfferStatus.Archived)]
+    public async Task Update_returns_409_for_offer_that_is_no_longer_editable(string status)
+    {
+        var id = await Offers.GivenOfferAsync(status: status);
+
+        var response = await Api.UpdateOfferAsync(id, ValidRequest());
+
+        Assert.That(response.StatusCode, Is.EqualTo(HttpStatusCode.Conflict));
+        var problem = await response.ReadProblemAsync();
+        Assert.That(problem.Title, Is.EqualTo("Konflikt"));
+        Assert.That(problem.Detail, Is.EqualTo("Ogłoszenie w tym statusie nie może być edytowane."));
+    }
+
+    [Test]
+    public async Task Update_returns_404_for_offer_of_another_employer()
+    {
+        var id = await Offers.GivenOfferAsync(employerId: 2, status: OfferStatus.Draft);
+
+        var response = await Api.UpdateOfferAsync(id, ValidRequest());
+
+        Assert.That(response.StatusCode, Is.EqualTo(HttpStatusCode.NotFound));
+    }
+
+    private static OfferRequest ValidRequest() => new()
+    {
+        Title = "Specjalista ds. sprzedaży B2B",
+        Description = "Obsługa klientów biznesowych w regionie.",
+        City = "Poznań",
+        Category = "sprzedaz",
+        SalaryMin = 7000,
+        SalaryMax = 9500,
+    };
 }
