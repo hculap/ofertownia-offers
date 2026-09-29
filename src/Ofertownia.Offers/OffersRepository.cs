@@ -138,6 +138,25 @@ public sealed class OffersRepository(NpgsqlDataSource dataSource)
             cancellationToken: cancellationToken));
     }
 
+    public async Task<OfferRow?> PublishDraftAsync(
+        int employerId, int id, DateTimeOffset publishedAt, DateTimeOffset expiresAt, CancellationToken cancellationToken)
+    {
+        await using var connection = await dataSource.OpenConnectionAsync(cancellationToken);
+        return await connection.QuerySingleOrDefaultAsync<OfferRow>(new CommandDefinition(
+            $"""
+            update offers
+            set status = @published, published_at = @publishedAt, expires_at = @expiresAt, updated_at = @publishedAt
+            where id = @id and employer_id = @employerId and status = @draft
+            returning {OfferColumns}
+            """,
+            new
+            {
+                id, employerId, publishedAt, expiresAt,
+                published = OfferStatus.Published, draft = OfferStatus.Draft,
+            },
+            cancellationToken: cancellationToken));
+    }
+
     private static string EscapeLikePattern(string value) =>
         value.Replace(@"\", @"\\").Replace("%", @"\%").Replace("_", @"\_");
 }

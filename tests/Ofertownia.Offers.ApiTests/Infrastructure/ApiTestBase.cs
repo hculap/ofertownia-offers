@@ -1,4 +1,5 @@
 using Dapper;
+using MassTransit.Testing;
 using Microsoft.Extensions.DependencyInjection;
 using Microsoft.Extensions.Time.Testing;
 using Npgsql;
@@ -18,6 +19,7 @@ public abstract class ApiTestBase
     protected EmployerSteps Employers { get; private set; } = null!;
     protected OfferSteps Offers { get; private set; } = null!;
     protected FakeTimeProvider Time => Factory.Time;
+    protected ITestHarness Harness => Factory.Services.GetTestHarness();
     protected NpgsqlDataSource Database => Factory.Services.GetRequiredService<NpgsqlDataSource>();
 
     [SetUp]

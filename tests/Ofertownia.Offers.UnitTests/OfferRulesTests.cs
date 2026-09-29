@@ -10,4 +10,21 @@ public sealed class OfferRulesTests
     {
         Assert.That(OfferRules.CanEdit(status), Is.EqualTo(expected));
     }
+
+    [Test]
+    public void Offer_expires_30_days_after_publication()
+    {
+        var publishedAt = new DateTimeOffset(2026, 10, 30, 9, 15, 0, TimeSpan.Zero);
+
+        Assert.That(OfferRules.ExpiresAt(publishedAt), Is.EqualTo(new DateTimeOffset(2026, 11, 29, 9, 15, 0, TimeSpan.Zero)));
+    }
+
+    [TestCase(OfferStatus.Draft, true)]
+    [TestCase(OfferStatus.Published, false)]
+    [TestCase(OfferStatus.Expired, false)]
+    [TestCase(OfferStatus.Archived, false)]
+    public void Only_draft_offers_can_be_published(string status, bool expected)
+    {
+        Assert.That(OfferRules.CanPublish(status), Is.EqualTo(expected));
+    }
 }

@@ -1,12 +1,18 @@
+using MassTransit;
+using Ofertownia.Events;
 using Ofertownia.Offers.Api.Http;
 using Ofertownia.Offers.Contracts;
 
 namespace Ofertownia.Offers.Api.Handlers;
 
-public sealed class EmployerOffersHandler(OffersRepository offers, TimeProvider time)
+public sealed class EmployerOffersHandler(
+    OffersRepository offers,
+    IPublishEndpoint publishEndpoint,
+    TimeProvider time)
 {
     private const string OfferNotFound = "Nie znaleziono ogłoszenia.";
     private const string CannotEdit = "Ogłoszenie w tym statusie nie może być edytowane.";
+    private const string CannotPublish = "Ogłoszenie w tym statusie nie może zostać opublikowane.";
 
     public async Task<IResult> ListAsync(DemoEmployer employer, string? status, CancellationToken cancellationToken)
     {
@@ -59,6 +65,41 @@ public sealed class EmployerOffersHandler(OffersRepository offers, TimeProvider 
         var updated = await offers.UpdateContentAsync(
             employer.EmployerId, id, current.Status, content, time.GetUtcNow(), cancellationToken);
         return updated is null ? ApiProblems.Conflict(CannotEdit) : TypedResults.Ok(ToDetails(updated));
+    }
+
+    public async Task<IResult> PublishAsync(DemoEmployer employer, int id, CancellationToken cancellationToken)
+    {
+        var current = await offers.FindForEmployerAsync(employer.EmployerId, id, cancellationToken);
+        if (current is null)
+        {
+            return ApiProblems.NotFound(OfferNotFound);
+        }
+
+        if (!OfferRules.CanPublish(current.Status))
+        {
+            return ApiProblems.Conflict(CannotPublish);
+        }
+
+        var publishedAt = time.GetUtcNow();
+        var published = await offers.PublishDraftAsync(
+            employer.EmployerId, id, publishedAt, OfferRules.ExpiresAt(publishedAt), cancellationToken);
+        if (published is null)
+        {
+            return ApiProblems.Conflict(CannotPublish);
+        }
+
+        await publishEndpoint.Publish(new OfferPublished
+        {
+            OfferId = published.Id,
+            EmployerId = published.EmployerId,
+            Title = published.Title,
+            City = published.City,
+            Category = published.Category,
+            PublishedAt = published.PublishedAt!.Value,
+            ExpiresAt = published.ExpiresAt!.Value,
+        }, cancellationToken);
+
+        return TypedResults.Ok(ToDetails(published));
     }
 
     private static string? NullIfEmpty(string? value) => string.IsNullOrEmpty(value) ? null : value;

@@ -54,6 +54,8 @@ public sealed class OffersApiClient
     public Task<HttpResponseMessage> UpdateOfferAsync(int id, OfferRequest request) =>
         SendAsync(HttpMethod.Put, $"/employer/offers/{id}", request);
 
+    public Task<HttpResponseMessage> PublishOfferAsync(int id) => SendAsync(HttpMethod.Post, $"/employer/offers/{id}/publish");
+
     public Task<HttpResponseMessage> GetEmployerProfileAsync() => SendAsync(HttpMethod.Get, "/employer/profile");
 
     private Task<HttpResponseMessage> SendAsync(HttpMethod method, string uri, object? body = null)

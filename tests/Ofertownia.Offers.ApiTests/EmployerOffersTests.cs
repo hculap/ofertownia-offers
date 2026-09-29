@@ -1,4 +1,5 @@
 using System.Net;
+using Ofertownia.Events;
 using Ofertownia.Offers.ApiTests.Clients;
 using Ofertownia.Offers.ApiTests.Infrastructure;
 using Ofertownia.Offers.Contracts;
@@ -152,6 +153,81 @@ public sealed class EmployerOffersTests : ApiTestBase
         var id = await Offers.GivenOfferAsync(employerId: 2, status: OfferStatus.Draft);
 
         var response = await Api.UpdateOfferAsync(id, ValidRequest());
+
+        Assert.That(response.StatusCode, Is.EqualTo(HttpStatusCode.NotFound));
+    }
+
+    [Test]
+    public async Task Publish_sets_expiry_30_days_after_publication()
+    {
+        var id = await Offers.GivenOfferAsync(status: OfferStatus.Draft, title: "Kierownik sklepu", city: "Łódź",
+            category: "sprzedaz");
+        var now = Time.GetUtcNow();
+
+        var response = await Api.PublishOfferAsync(id);
+
+        Assert.That(response.StatusCode, Is.EqualTo(HttpStatusCode.OK));
+        var offer = await response.ReadJsonAsync<EmployerOfferDetails>();
+        Assert.That(offer.Status, Is.EqualTo("published"));
+        Assert.That(offer.PublishedAt, Is.EqualTo(now));
+        Assert.That(offer.ExpiresAt, Is.EqualTo(now.AddDays(30)));
+    }
+
+    [Test]
+    public async Task Publish_announces_offer_with_OfferPublished_event()
+    {
+        var id = await Offers.GivenOfferAsync(status: OfferStatus.Draft, title: "Kierownik sklepu", city: "Łódź",
+            category: "sprzedaz");
+        var now = Time.GetUtcNow();
+
+        await Api.PublishOfferAsync(id);
+
+        Assert.That(await Harness.Published.Any<OfferPublished>(), Is.True);
+        var message = Harness.Published.Select<OfferPublished>().Single().Context.Message;
+        Assert.That(message, Is.EqualTo(new OfferPublished
+        {
+            OfferId = id,
+            EmployerId = 1,
+            Title = "Kierownik sklepu",
+            City = "Łódź",
+            Category = "sprzedaz",
+            PublishedAt = now,
+            ExpiresAt = now.AddDays(30),
+        }));
+    }
+
+    [Test]
+    public async Task Published_offer_appears_in_public_list()
+    {
+        var id = await Offers.GivenOfferAsync(status: OfferStatus.Draft);
+
+        await Api.PublishOfferAsync(id);
+
+        var list = await (await Api.ListOffersAsync()).ReadJsonAsync<OfferListResponse>();
+        Assert.That(list.Items.Select(item => item.Id), Is.EqualTo(new[] { id }));
+    }
+
+    [TestCase(OfferStatus.Published)]
+    [TestCase(OfferStatus.Expired)]
+    [TestCase(OfferStatus.Archived)]
+    public async Task Publish_returns_409_for_offer_that_is_not_a_draft(string status)
+    {
+        var id = await Offers.GivenOfferAsync(status: status);
+
+        var response = await Api.PublishOfferAsync(id);
+
+        Assert.That(response.StatusCode, Is.EqualTo(HttpStatusCode.Conflict));
+        var problem = await response.ReadProblemAsync();
+        Assert.That(problem.Detail, Is.EqualTo("Ogłoszenie w tym statusie nie może zostać opublikowane."));
+        Assert.That(await Harness.Published.Any<OfferPublished>(), Is.False);
+    }
+
+    [Test]
+    public async Task Publish_returns_404_for_offer_of_another_employer()
+    {
+        var id = await Offers.GivenOfferAsync(employerId: 2, status: OfferStatus.Draft);
+
+        var response = await Api.PublishOfferAsync(id);
 
         Assert.That(response.StatusCode, Is.EqualTo(HttpStatusCode.NotFound));
     }

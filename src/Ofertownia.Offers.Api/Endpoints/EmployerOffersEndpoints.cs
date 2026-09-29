@@ -26,6 +26,10 @@ public static class EmployerOffersEndpoints
             (int id, OfferRequest request, DemoEmployer employer, EmployerOffersHandler handler, CancellationToken ct) =>
                 handler.UpdateAsync(employer, id, request, ct));
 
+        offers.MapPost("/{id:int}/publish",
+            (int id, DemoEmployer employer, EmployerOffersHandler handler, CancellationToken ct) =>
+                handler.PublishAsync(employer, id, ct));
+
         return app;
     }
 }
