@@ -9,4 +9,6 @@ public static class OfferRules
     public static bool CanEdit(string status) => status is OfferStatus.Draft or OfferStatus.Published;
 
     public static bool CanPublish(string status) => status == OfferStatus.Draft;
+
+    public static bool CanArchive(string status) => status is OfferStatus.Published or OfferStatus.Expired;
 }

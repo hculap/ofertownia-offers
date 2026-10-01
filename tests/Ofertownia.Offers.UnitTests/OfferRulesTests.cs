@@ -27,4 +27,13 @@ public sealed class OfferRulesTests
     {
         Assert.That(OfferRules.CanPublish(status), Is.EqualTo(expected));
     }
+
+    [TestCase(OfferStatus.Draft, false)]
+    [TestCase(OfferStatus.Published, true)]
+    [TestCase(OfferStatus.Expired, true)]
+    [TestCase(OfferStatus.Archived, false)]
+    public void Published_and_expired_offers_can_be_archived(string status, bool expected)
+    {
+        Assert.That(OfferRules.CanArchive(status), Is.EqualTo(expected));
+    }
 }

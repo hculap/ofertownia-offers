@@ -232,6 +232,44 @@ public sealed class EmployerOffersTests : ApiTestBase
         Assert.That(response.StatusCode, Is.EqualTo(HttpStatusCode.NotFound));
     }
 
+    [TestCase(OfferStatus.Published)]
+    [TestCase(OfferStatus.Expired)]
+    public async Task Archive_moves_offer_to_archived(string status)
+    {
+        var id = await Offers.GivenOfferAsync(status: status);
+
+        var response = await Api.ArchiveOfferAsync(id);
+
+        Assert.That(response.StatusCode, Is.EqualTo(HttpStatusCode.OK));
+        var offer = await response.ReadJsonAsync<EmployerOfferDetails>();
+        Assert.That(offer.Status, Is.EqualTo("archived"));
+        Assert.That(offer.ArchivedAt, Is.EqualTo(Time.GetUtcNow()));
+        Assert.That((await Api.GetOfferAsync(id)).StatusCode, Is.EqualTo(HttpStatusCode.NotFound));
+    }
+
+    [TestCase(OfferStatus.Draft)]
+    [TestCase(OfferStatus.Archived)]
+    public async Task Archive_returns_409_for_draft_and_archived_offers(string status)
+    {
+        var id = await Offers.GivenOfferAsync(status: status);
+
+        var response = await Api.ArchiveOfferAsync(id);
+
+        Assert.That(response.StatusCode, Is.EqualTo(HttpStatusCode.Conflict));
+        var problem = await response.ReadProblemAsync();
+        Assert.That(problem.Detail, Is.EqualTo("Ogłoszenie w tym statusie nie może zostać zarchiwizowane."));
+    }
+
+    [Test]
+    public async Task Archive_returns_404_for_offer_of_another_employer()
+    {
+        var id = await Offers.GivenOfferAsync(employerId: 2);
+
+        var response = await Api.ArchiveOfferAsync(id);
+
+        Assert.That(response.StatusCode, Is.EqualTo(HttpStatusCode.NotFound));
+    }
+
     private static OfferRequest ValidRequest() => new()
     {
         Title = "Specjalista ds. sprzedaży B2B",

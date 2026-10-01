@@ -13,6 +13,7 @@ public sealed class EmployerOffersHandler(
     private const string OfferNotFound = "Nie znaleziono ogłoszenia.";
     private const string CannotEdit = "Ogłoszenie w tym statusie nie może być edytowane.";
     private const string CannotPublish = "Ogłoszenie w tym statusie nie może zostać opublikowane.";
+    private const string CannotArchive = "Ogłoszenie w tym statusie nie może zostać zarchiwizowane.";
 
     public async Task<IResult> ListAsync(DemoEmployer employer, string? status, CancellationToken cancellationToken)
     {
@@ -100,6 +101,24 @@ public sealed class EmployerOffersHandler(
         }, cancellationToken);
 
         return TypedResults.Ok(ToDetails(published));
+    }
+
+    public async Task<IResult> ArchiveAsync(DemoEmployer employer, int id, CancellationToken cancellationToken)
+    {
+        var current = await offers.FindForEmployerAsync(employer.EmployerId, id, cancellationToken);
+        if (current is null)
+        {
+            return ApiProblems.NotFound(OfferNotFound);
+        }
+
+        if (!OfferRules.CanArchive(current.Status))
+        {
+            return ApiProblems.Conflict(CannotArchive);
+        }
+
+        var archived = await offers.ArchiveAsync(
+            employer.EmployerId, id, current.Status, time.GetUtcNow(), cancellationToken);
+        return archived is null ? ApiProblems.Conflict(CannotArchive) : TypedResults.Ok(ToDetails(archived));
     }
 
     private static string? NullIfEmpty(string? value) => string.IsNullOrEmpty(value) ? null : value;

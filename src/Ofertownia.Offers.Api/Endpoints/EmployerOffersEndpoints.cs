@@ -30,6 +30,10 @@ public static class EmployerOffersEndpoints
             (int id, DemoEmployer employer, EmployerOffersHandler handler, CancellationToken ct) =>
                 handler.PublishAsync(employer, id, ct));
 
+        offers.MapPost("/{id:int}/archive",
+            (int id, DemoEmployer employer, EmployerOffersHandler handler, CancellationToken ct) =>
+                handler.ArchiveAsync(employer, id, ct));
+
         return app;
     }
 }
