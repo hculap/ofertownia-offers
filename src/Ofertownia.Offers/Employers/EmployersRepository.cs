@@ -18,4 +18,19 @@ public sealed class EmployersRepository(NpgsqlDataSource dataSource)
             new { employerId, userId },
             cancellationToken: cancellationToken));
     }
+
+    public async Task<IReadOnlyList<EmployerWithUsers>> ListWithUsersAsync(CancellationToken cancellationToken)
+    {
+        await using var connection = await dataSource.OpenConnectionAsync(cancellationToken);
+        var employers = await connection.QueryAsync<(int Id, string Name)>(new CommandDefinition(
+            "select id, name from employers order by id",
+            cancellationToken: cancellationToken));
+        var users = (await connection.QueryAsync<EmployerUser>(new CommandDefinition(
+            "select id, employer_id, display_name from employer_users order by id",
+            cancellationToken: cancellationToken))).ToLookup(user => user.EmployerId);
+
+        return employers
+            .Select(employer => new EmployerWithUsers(employer.Id, employer.Name, users[employer.Id].ToList()))
+            .ToList();
+    }
 }

@@ -69,6 +69,21 @@ public sealed class OffersRepository(NpgsqlDataSource dataSource)
             cancellationToken: cancellationToken));
     }
 
+    public async Task<InternalOfferRow?> FindWithEmployerAsync(int id, CancellationToken cancellationToken)
+    {
+        await using var connection = await dataSource.OpenConnectionAsync(cancellationToken);
+        return await connection.QuerySingleOrDefaultAsync<InternalOfferRow>(new CommandDefinition(
+            """
+            select o.id, o.title, o.employer_id, e.name as employer_name, e.contact_email as employer_contact_email,
+                   o.city, o.category, o.status, o.published_at, o.expires_at
+            from offers o
+            join employers e on e.id = o.employer_id
+            where o.id = @id
+            """,
+            new { id },
+            cancellationToken: cancellationToken));
+    }
+
     public async Task<IReadOnlyList<OfferRow>> ListForEmployerAsync(
         int employerId, string? status, CancellationToken cancellationToken)
     {

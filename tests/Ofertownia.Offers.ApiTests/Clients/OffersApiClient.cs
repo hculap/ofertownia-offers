@@ -60,6 +60,10 @@ public sealed class OffersApiClient
 
     public Task<HttpResponseMessage> GetEmployerProfileAsync() => SendAsync(HttpMethod.Get, "/employer/profile");
 
+    public Task<HttpResponseMessage> GetInternalOfferAsync(int id) => SendAsync(HttpMethod.Get, $"/internal/offers/{id}");
+
+    public Task<HttpResponseMessage> ListInternalEmployersAsync() => SendAsync(HttpMethod.Get, "/internal/employers");
+
     private Task<HttpResponseMessage> SendAsync(HttpMethod method, string uri, object? body = null)
     {
         var request = new HttpRequestMessage(method, uri);

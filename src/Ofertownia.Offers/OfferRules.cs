@@ -10,5 +10,7 @@ public static class OfferRules
 
     public static bool CanPublish(string status) => status == OfferStatus.Draft;
 
+    public static bool AcceptsApplications(string status) => status == OfferStatus.Published;
+
     public static bool CanArchive(string status) => status is OfferStatus.Published or OfferStatus.Expired;
 }

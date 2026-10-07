@@ -50,6 +50,7 @@ builder.Services.AddScoped<HealthHandler>();
 builder.Services.AddScoped<EmployerProfileHandler>();
 builder.Services.AddScoped<OffersHandler>();
 builder.Services.AddScoped<EmployerOffersHandler>();
+builder.Services.AddScoped<InternalHandler>();
 
 var app = builder.Build();
 
@@ -62,6 +63,7 @@ app.MapHealthEndpoints();
 app.MapOffersEndpoints();
 app.MapEmployerProfileEndpoints();
 app.MapEmployerOffersEndpoints();
+app.MapInternalEndpoints();
 
 app.Run();
 
