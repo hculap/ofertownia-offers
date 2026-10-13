@@ -10,6 +10,7 @@ using Ofertownia.Offers.Api.Http;
 using Ofertownia.Offers.Api.Messaging;
 using Ofertownia.Offers.Database;
 using Ofertownia.Offers.Employers;
+using Ofertownia.Offers.Views;
 
 DefaultTypeMap.MatchNamesWithUnderscores = true;
 
@@ -45,10 +46,12 @@ builder.Services.AddMassTransit(bus =>
 
 builder.Services.AddSingleton<EmployersRepository>();
 builder.Services.AddSingleton<OffersRepository>();
+builder.Services.AddSingleton<OfferViewsRepository>();
 
 builder.Services.AddScoped<HealthHandler>();
 builder.Services.AddScoped<EmployerProfileHandler>();
 builder.Services.AddScoped<OffersHandler>();
+builder.Services.AddScoped<OfferViewsHandler>();
 builder.Services.AddScoped<EmployerOffersHandler>();
 builder.Services.AddScoped<InternalHandler>();
 

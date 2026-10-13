@@ -51,4 +51,13 @@ public sealed class OfferSteps(NpgsqlDataSource database, TimeProvider time)
                 createdAt, publishedAt, expiresAt = publishedAt + PublicationPeriod, archivedAt,
             });
     }
+
+    public async Task<IReadOnlyList<(DateTimeOffset ViewedAt, string Source)>> ViewsOfAsync(int offerId)
+    {
+        await using var connection = await database.OpenConnectionAsync();
+        var views = await connection.QueryAsync<(DateTimeOffset, string)>(
+            "select viewed_at, source from offer_views where offer_id = @offerId order by viewed_at, id",
+            new { offerId });
+        return views.AsList();
+    }
 }
