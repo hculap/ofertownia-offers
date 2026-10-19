@@ -187,6 +187,25 @@ public sealed class OffersRepository(NpgsqlDataSource dataSource)
             cancellationToken: cancellationToken));
     }
 
+    /// <summary>
+    /// Marks every published offer with <c>expires_at &lt;= now</c> as expired in a single statement,
+    /// so each offer is returned (and announced) exactly once even with several instances running.
+    /// </summary>
+    public async Task<IReadOnlyList<ExpiredOfferRow>> ExpireDueAsync(DateTimeOffset now, CancellationToken cancellationToken)
+    {
+        await using var connection = await dataSource.OpenConnectionAsync(cancellationToken);
+        var rows = await connection.QueryAsync<ExpiredOfferRow>(new CommandDefinition(
+            """
+            update offers
+            set status = @expired, updated_at = @now
+            where status = @published and expires_at <= @now
+            returning id, employer_id, expires_at
+            """,
+            new { now, expired = OfferStatus.Expired, published = OfferStatus.Published },
+            cancellationToken: cancellationToken));
+        return rows.AsList();
+    }
+
     private static string EscapeLikePattern(string value) =>
         value.Replace(@"\", @"\\").Replace("%", @"\%").Replace("_", @"\_");
 }

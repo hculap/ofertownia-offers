@@ -6,6 +6,7 @@
 
   <ItemGroup>
     <PackageReference Include="Dapper" />
+    <PackageReference Include="MassTransit" />
     <PackageReference Include="Npgsql" />
   </ItemGroup>
 
