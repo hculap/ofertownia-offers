@@ -3,14 +3,15 @@ using System.Text.Json.Serialization;
 using Dapper;
 using MassTransit;
 using Npgsql;
+using Ofertownia.Offers;
 using Ofertownia.Offers.Api.Endpoints;
 using Ofertownia.Offers.Api.Handlers;
-using Ofertownia.Offers;
 using Ofertownia.Offers.Api.Http;
 using Ofertownia.Offers.Api.Messaging;
 using Ofertownia.Offers.Database;
 using Ofertownia.Offers.Employers;
 using Ofertownia.Offers.Expiration;
+using Ofertownia.Offers.Seeding;
 using Ofertownia.Offers.Views;
 
 DefaultTypeMap.MatchNamesWithUnderscores = true;
@@ -49,6 +50,9 @@ builder.Services.AddSingleton<EmployersRepository>();
 builder.Services.AddSingleton<OffersRepository>();
 builder.Services.AddSingleton<OfferViewsRepository>();
 
+builder.Services.Configure<SeedOptions>(builder.Configuration.GetSection(SeedOptions.SectionName));
+builder.Services.AddSingleton<SeedLoader>();
+
 builder.Services.Configure<ExpirationOptions>(builder.Configuration.GetSection(ExpirationOptions.SectionName));
 builder.Services.AddScoped<OfferExpiration>();
 builder.Services.AddHostedService<OfferExpirationJob>();
@@ -66,6 +70,7 @@ app.UseExceptionHandler();
 app.UseStatusCodePages();
 
 app.Services.MigrateDatabase();
+await app.Services.GetRequiredService<SeedLoader>().LoadAsync(app.Lifetime.ApplicationStopping);
 
 app.MapHealthEndpoints();
 app.MapOffersEndpoints();
