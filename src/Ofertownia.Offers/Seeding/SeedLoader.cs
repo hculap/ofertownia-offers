@@ -1,3 +1,4 @@
+using System.Globalization;
 using System.Text.Json;
 using Dapper;
 using Microsoft.Extensions.Hosting;
@@ -50,7 +51,11 @@ public sealed class SeedLoader(
 
         logger.LogInformation(
             "Seed loaded for data day {DataDay}: {Employers} employers, {EmployerUsers} employer users, {Offers} offers, {OfferViews} offer views",
-            time.DataDay, seed.Employers.Count, seed.EmployerUsers.Count, seed.Offers.Count, seed.OfferViews.Count);
+            time.DataDay.ToString("yyyy-MM-dd", CultureInfo.InvariantCulture),
+            seed.Employers.Count,
+            seed.EmployerUsers.Count,
+            seed.Offers.Count,
+            seed.OfferViews.Count);
     }
 
     private static async Task<OffersSeedFile> ReadAsync(string path, CancellationToken cancellationToken)
