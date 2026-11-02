@@ -1,0 +1,81 @@
+$schema: https://json-schema.org/draft/2020-12/schema
+$id: ofertownia-offers/events.yaml
+title: Zdarzenia usługi ogłoszeń
+description: |
+  Zdarzenia, które usługa ogłoszeń publikuje w RabbitMQ przez MassTransit 8.
+
+  Nazewnictwo (musi się zgadzać we wszystkich repozytoriach):
+  - Klasy zdarzeń mają przestrzeń nazw `Ofertownia.Events` i nazwy jak niżej. Usługa, która
+    konsumuje zdarzenie, trzyma kopię klasy w swoim projekcie Contracts w tej samej przestrzeni nazw.
+  - Typ wiadomości MassTransit: `urn:message:Ofertownia.Events:<Nazwa>`.
+  - Exchange w RabbitMQ (typ fanout), do którego trafia publikacja: `Ofertownia.Events:<Nazwa>`.
+  - Kolejki konsumentów nazywa formatter kebab-case z prefiksem usługi konsumującej,
+    np. `notifications-offer-expired` dla `OfferExpiredConsumer` w usłudze powiadomień.
+  - Treść jest w kopercie MassTransit (`application/vnd.masstransit+json`): pola `messageId`,
+    `messageType`, `sentTime` itd., a dane zdarzenia w polu `message` (nazwy pól w camelCase).
+  - Daty z godziną w ISO 8601 w UTC.
+$defs:
+  OfferPublished:
+    title: OfferPublished
+    description: |
+      Pracodawca opublikował szkic ogłoszenia. Wysyłane po zapisie w bazie,
+      raz na publikację.
+    x-message-type: urn:message:Ofertownia.Events:OfferPublished
+    x-rabbitmq-exchange: Ofertownia.Events:OfferPublished
+    type: object
+    required: [offerId, employerId, title, city, category, publishedAt, expiresAt]
+    properties:
+      offerId:
+        type: integer
+        format: int32
+      employerId:
+        type: integer
+        format: int32
+      title:
+        type: string
+      city:
+        type: string
+      category:
+        type: string
+        enum: [it, sprzedaz, obsluga-klienta, logistyka, finanse, marketing, administracja]
+      publishedAt:
+        type: string
+        format: date-time
+      expiresAt:
+        type: string
+        format: date-time
+        description: '`publishedAt` + 30 dni.'
+    examples:
+      - offerId: 1001
+        employerId: 1
+        title: Programista .NET
+        city: Warszawa
+        category: it
+        publishedAt: '2026-11-20T10:00:00+00:00'
+        expiresAt: '2026-12-20T10:00:00+00:00'
+
+  OfferExpired:
+    title: OfferExpired
+    description: |
+      Opublikowane ogłoszenie minęło termin ważności i zadanie w tle oznaczyło je jako wygasłe.
+      Zadanie zmienia status jednym poleceniem SQL (`UPDATE … RETURNING`), więc dla każdego
+      ogłoszenia zdarzenie jest wysyłane raz.
+    x-message-type: urn:message:Ofertownia.Events:OfferExpired
+    x-rabbitmq-exchange: Ofertownia.Events:OfferExpired
+    type: object
+    required: [offerId, employerId, expiredAt]
+    properties:
+      offerId:
+        type: integer
+        format: int32
+      employerId:
+        type: integer
+        format: int32
+      expiredAt:
+        type: string
+        format: date-time
+        description: Termin ważności ogłoszenia (`expiresAt`).
+    examples:
+      - offerId: 103
+        employerId: 1
+        expiredAt: '2026-11-10T11:05:00+00:00'
