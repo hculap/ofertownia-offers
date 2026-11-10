@@ -61,6 +61,10 @@ public sealed class OffersApiClient
 
     public Task<HttpResponseMessage> ArchiveOfferAsync(int id) => SendAsync(HttpMethod.Post, $"/employer/offers/{id}/archive");
 
+    public Task<HttpResponseMessage> GetDailyViewsAsync(int id, string? from = null, string? to = null) =>
+        SendAsync(HttpMethod.Get,
+            QueryHelpers.AddQueryString($"/employer/offers/{id}/views/daily", Query(("from", from), ("to", to))));
+
     public Task<HttpResponseMessage> GetEmployerProfileAsync() => SendAsync(HttpMethod.Get, "/employer/profile");
 
     public Task<HttpResponseMessage> GetInternalOfferAsync(int id) => SendAsync(HttpMethod.Get, $"/internal/offers/{id}");

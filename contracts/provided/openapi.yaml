@@ -309,6 +309,61 @@ paths:
         '409':
           $ref: '#/components/responses/Conflict'
 
+  /employer/offers/{id}/views/daily:
+    parameters:
+      - $ref: '#/components/parameters/OfferId'
+      - $ref: '#/components/parameters/DemoEmployerId'
+      - $ref: '#/components/parameters/DemoUserId'
+    get:
+      tags: [Pracodawca]
+      operationId: getEmployerOfferDailyViews
+      summary: Dzienne wyświetlenia ogłoszenia
+      description: |
+        Liczba wyświetleń ogłoszenia pracodawcy z nagłówka w kolejnych dniach (daty w UTC), rosnąco.
+        Zwraca każdy dzień z zakresu, także dni bez wyświetleń (`views: 0`).
+        - `from` domyślnie: dzień publikacji (data UTC z `publishedAt`).
+        - `to` domyślnie: dzisiaj (UTC).
+        - Szkic, który nigdy nie był opublikowany, bez `from`: 200 z `from: null`, `to: null`, `days: []`.
+        - `from` późniejsze niż `to` albo zakres dłuższy niż 366 dni: 400 (błąd przy polu `from`).
+        - Ogłoszenie innego pracodawcy: 404.
+      parameters:
+        - name: from
+          in: query
+          description: Pierwszy dzień zakresu (`yyyy-MM-dd`).
+          schema:
+            type: string
+            format: date
+        - name: to
+          in: query
+          description: Ostatni dzień zakresu (`yyyy-MM-dd`), włącznie.
+          schema:
+            type: string
+            format: date
+      responses:
+        '200':
+          description: Wyświetlenia dzień po dniu.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/DailyViewsResponse'
+              example:
+                offerId: 101
+                from: '2026-11-16'
+                to: '2026-11-18'
+                days:
+                  - date: '2026-11-16'
+                    views: 12
+                  - date: '2026-11-17'
+                    views: 0
+                  - date: '2026-11-18'
+                    views: 7
+        '400':
+          $ref: '#/components/responses/ValidationProblem'
+        '401':
+          $ref: '#/components/responses/MissingDemoUser'
+        '404':
+          $ref: '#/components/responses/NotFound'
+
   /internal/offers/{id}:
     get:
       tags: [Wewnętrzne]
@@ -641,6 +696,36 @@ components:
           format: date-time
         description:
           type: string
+
+    DailyViewsResponse:
+      type: object
+      required: [offerId, from, to, days]
+      properties:
+        offerId:
+          type: integer
+          format: int32
+        from:
+          type: [string, 'null']
+          format: date
+        to:
+          type: [string, 'null']
+          format: date
+        days:
+          type: array
+          items:
+            $ref: '#/components/schemas/DailyViewsDay'
+
+    DailyViewsDay:
+      type: object
+      required: [date, views]
+      properties:
+        date:
+          type: string
+          format: date
+        views:
+          type: integer
+          format: int32
+          minimum: 0
 
     EmployerProfile:
       type: object

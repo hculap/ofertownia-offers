@@ -34,6 +34,10 @@ public static class EmployerOffersEndpoints
             (int id, DemoEmployer employer, EmployerOffersHandler handler, CancellationToken ct) =>
                 handler.ArchiveAsync(employer, id, ct));
 
+        offers.MapGet("/{id:int}/views/daily",
+            (int id, string? from, string? to, DemoEmployer employer, OfferViewsHandler handler, CancellationToken ct) =>
+                handler.GetDailyAsync(employer, id, from, to, ct));
+
         return app;
     }
 }

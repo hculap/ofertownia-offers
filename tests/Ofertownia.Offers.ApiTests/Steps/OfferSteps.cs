@@ -52,6 +52,14 @@ public sealed class OfferSteps(NpgsqlDataSource database, TimeProvider time)
             });
     }
 
+    public async Task GivenViewsAsync(int offerId, params (DateTimeOffset ViewedAt, string Source)[] views)
+    {
+        await using var connection = await database.OpenConnectionAsync();
+        await connection.ExecuteAsync(
+            "insert into offer_views (offer_id, viewed_at, source) values (@offerId, @viewedAt, @source)",
+            views.Select(view => new { offerId, viewedAt = view.ViewedAt, source = view.Source }));
+    }
+
     public async Task<IReadOnlyList<(DateTimeOffset ViewedAt, string Source)>> ViewsOfAsync(int offerId)
     {
         await using var connection = await database.OpenConnectionAsync();

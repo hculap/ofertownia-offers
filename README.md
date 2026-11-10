@@ -29,6 +29,7 @@ RabbitMQ (MassTransit 8).
 | PUT | `/employer/offers/{id}` | Edycja szkicu albo opublikowanego ogłoszenia |
 | POST | `/employer/offers/{id}/publish` | Publikacja szkicu na 30 dni |
 | POST | `/employer/offers/{id}/archive` | Archiwizacja ogłoszenia opublikowanego albo wygasłego |
+| GET | `/employer/offers/{id}/views/daily?from=&to=` | Wyświetlenia ogłoszenia dzień po dniu, także dni bez wyświetleń |
 | GET | `/internal/offers/{id}` | Ogłoszenie w dowolnym statusie, dla innych usług |
 | GET | `/internal/employers` | Pracodawcy i ich osoby, dla przełącznika użytkownika demo |
 
@@ -114,6 +115,7 @@ porcie 8080 i zawiera katalog `seed/`. Workflow `.github/workflows/images.yml` b
 - `contracts/provided/openapi.yaml`: HTTP API tej usługi (OpenAPI 3.1).
 - `contracts/provided/events.yaml`: zdarzenia `OfferPublished` i `OfferExpired` (JSON Schema)
   z opisem nazw w RabbitMQ i MassTransit.
-- `contracts/consumed/`: kopie kontraktów innych usług (ta usługa nie woła dziś innych usług).
+- `contracts/consumed/`: kopie kontraktów innych usług. Usługa ogłoszeń nie woła innych usług,
+  więc katalog jest pusty.
 
 Mapa usług, zdarzeń i portów: repozytorium `ofertownia-platform`.
