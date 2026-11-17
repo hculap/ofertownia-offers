@@ -8,7 +8,8 @@ namespace Ofertownia.Offers.Api.Handlers;
 public sealed class EmployerOffersHandler(
     OffersRepository offers,
     IPublishEndpoint publishEndpoint,
-    TimeProvider time)
+    TimeProvider time,
+    ILogger<EmployerOffersHandler> logger)
 {
     private const string OfferNotFound = "Nie znaleziono ogłoszenia.";
     private const string CannotEdit = "Ogłoszenie w tym statusie nie może być edytowane.";
@@ -41,6 +42,8 @@ public sealed class EmployerOffersHandler(
         }
 
         var row = await offers.InsertDraftAsync(employer.EmployerId, content, time.GetUtcNow(), cancellationToken);
+        logger.LogInformation("Offer {OfferId} created by employer {EmployerId}, user {UserId}",
+            row.Id, employer.EmployerId, employer.UserId);
         return TypedResults.Created($"/employer/offers/{row.Id}", ToDetails(row));
     }
 
@@ -65,7 +68,14 @@ public sealed class EmployerOffersHandler(
 
         var updated = await offers.UpdateContentAsync(
             employer.EmployerId, id, current.Status, content, time.GetUtcNow(), cancellationToken);
-        return updated is null ? ApiProblems.Conflict(CannotEdit) : TypedResults.Ok(ToDetails(updated));
+        if (updated is null)
+        {
+            return ApiProblems.Conflict(CannotEdit);
+        }
+
+        logger.LogInformation("Offer {OfferId} updated by employer {EmployerId}, user {UserId}",
+            id, employer.EmployerId, employer.UserId);
+        return TypedResults.Ok(ToDetails(updated));
     }
 
     public async Task<IResult> PublishAsync(DemoEmployer employer, int id, CancellationToken cancellationToken)
@@ -100,6 +110,8 @@ public sealed class EmployerOffersHandler(
             ExpiresAt = published.ExpiresAt!.Value,
         }, cancellationToken);
 
+        logger.LogInformation("Offer {OfferId} published by employer {EmployerId}, user {UserId}, expires at {ExpiresAt:O}",
+            id, employer.EmployerId, employer.UserId, published.ExpiresAt);
         return TypedResults.Ok(ToDetails(published));
     }
 
@@ -118,7 +130,14 @@ public sealed class EmployerOffersHandler(
 
         var archived = await offers.ArchiveAsync(
             employer.EmployerId, id, current.Status, time.GetUtcNow(), cancellationToken);
-        return archived is null ? ApiProblems.Conflict(CannotArchive) : TypedResults.Ok(ToDetails(archived));
+        if (archived is null)
+        {
+            return ApiProblems.Conflict(CannotArchive);
+        }
+
+        logger.LogInformation("Offer {OfferId} archived by employer {EmployerId}, user {UserId}",
+            id, employer.EmployerId, employer.UserId);
+        return TypedResults.Ok(ToDetails(archived));
     }
 
     private static string? NullIfEmpty(string? value) => string.IsNullOrEmpty(value) ? null : value;
