@@ -77,6 +77,9 @@ set -a; source .env; set +a
 dotnet run --project src/Ofertownia.Offers.Api
 ```
 
+Wartość `ConnectionStrings__Database` w `.env` musi być w apostrofach, bo zawiera `;`, a bez nich
+`source` potnie ją na osobne polecenia.
+
 Usługa słucha na `http://localhost:5101`. Migracje uruchamiają się przy starcie. Dane demo ładują się
 tylko do pustej bazy i tylko po włączeniu:
 
