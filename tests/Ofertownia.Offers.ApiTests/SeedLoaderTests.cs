@@ -81,10 +81,8 @@ public sealed class SeedLoaderTests : ApiTestBase
         {
             builder.UseSetting("Seed:Enabled", "true");
             builder.UseSetting("Seed:Path", SeedDirectory);
-            if (dataDay is not null)
-            {
-                builder.UseSetting("Seed:DataDay", dataDay);
-            }
+            // Always set, so a Seed__DataDay variable from the shell cannot fill in a missing value.
+            builder.UseSetting("Seed:DataDay", dataDay ?? "");
         });
 
     private async Task<long> CountAsync(string table)
